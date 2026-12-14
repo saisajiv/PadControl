@@ -136,6 +136,12 @@ canvas#game{width:100%;aspect-ratio:16/9;background:#060a18;border:1px solid var
 <script>
 const $=id=>document.getElementById(id);
 const PREFIX='padcontrol-sai-';
+const PEER_OPTS={config:{iceServers:[
+{urls:'stun:stun.l.google.com:19302'},
+{urls:'stun:stun1.l.google.com:19302'},
+{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]}};
 let toastTimer=null;
 function toast(msg,ms=3800){const t=$('toast');t.textContent=msg;t.hidden=false;
 clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,ms)}
@@ -170,7 +176,7 @@ catch{$('qr').textContent=url}
 $('screenStatus').textContent='Waiting for your iPad…';
 $('screenStatus').className='status wait';
 if(peer)peer.destroy();
-peer=new Peer(PREFIX+code);
+peer=new Peer(PREFIX+code,PEER_OPTS);
 peer.on('open',()=>{});
 peer.on('connection',c=>{
 conn=c;
@@ -193,7 +199,7 @@ function join(c){
 c=(c||'').trim().toUpperCase();if(c.length!==4){toast('Type the 4-letter code from the screen');return}
 $('padStatus').textContent='Connecting to '+c+'…';
 if(peer)peer.destroy();
-peer=new Peer();
+peer=new Peer(undefined,PEER_OPTS);
 peer.on('open',()=>{
 conn=peer.connect(PREFIX+c,{reliable:true});
 conn.on('open',()=>{
@@ -201,6 +207,8 @@ $('joinBox').hidden=true;$('padUi').hidden=false;
 $('padConn').textContent='● Connected to screen '+c;
 if(navigator.vibrate)navigator.vibrate(60);
 toast('Connected! You are the controller 🎮')});
+setTimeout(()=>{if(!$('padUi').hidden)return;
+$('padStatus').textContent='Still connecting… make sure the screen tab is open and both devices have internet, then tap Connect again.'},15000);
 conn.on('close',()=>{
 $('padUi').hidden=true;$('joinBox').hidden=false;
 $('padStatus').textContent='Disconnected. Type the code to reconnect.'})});
