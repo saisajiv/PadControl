@@ -136,7 +136,7 @@ canvas#game{width:100%;aspect-ratio:16/9;background:#060a18;border:1px solid var
 <script>
 const $=id=>document.getElementById(id);
 const PREFIX='padcontrol-sai/';
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 let client=null,role=null,myCode='';
 function connectBroker(onReady){
 let i=0;
