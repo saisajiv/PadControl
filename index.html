@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>PadControl — iPad Game Controller</title>
+<meta name="description" content="Turn your iPad into a real game controller. Scan, connect, play.">
+<meta name="theme-color" content="#0b0f1e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PadControl">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PadControl — iPad Game Controller">
+<meta property="og:description" content="Turn your iPad into a real game controller. Scan, connect, play.">
+<meta property="og:url" content="https://saisajiv.github.io/PadControl/">
+<meta property="og:image" content="https://saisajiv.github.io/PadControl/logo.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+:root{--bg:#0b0f1e;--panel:#141b31;--glass:rgba(20,27,49,.78);--line:rgba(255,255,255,.14);--ink:#f2f6ff;--dim:#93a5c9;--accent:#35d0ff;--green:#2bd48a;--pink:#ff5a7a;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;font-family:'Figtree',system-ui,sans-serif;color:var(--ink);min-height:100dvh;overscroll-behavior:none;
+background:radial-gradient(110% 80% at 15% 0%,#1d2f5e 0%,var(--bg) 55%),radial-gradient(80% 60% at 90% 100%,#3a1740 0%,transparent 60%)}
+main{max-width:980px;margin:0 auto;padding:22px 16px 50px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.logo{width:52px;height:52px;border-radius:16px;background:linear-gradient(145deg,#35d0ff,#2456c9);display:grid;place-items:center;font-size:1.7rem;box-shadow:0 10px 28px rgba(53,208,255,.35)}
+h1{margin:0;font-size:1.9rem;letter-spacing:-.02em}
+.sub{color:var(--dim);margin:2px 0 0}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:28px;padding:24px;backdrop-filter:blur(16px);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.roles{grid-template-columns:1fr}}
+.role{border:2px solid var(--line);background:rgba(255,255,255,.05);border-radius:24px;padding:28px 20px;color:var(--ink);font:inherit;cursor:pointer;text-align:center}
+.role:hover{border-color:var(--accent)}
+.role .big{font-size:3.2rem;display:block;margin-bottom:8px}
+.role b{font-size:1.3rem;display:block}
+.role small{color:var(--dim)}
+.code{font-size:3rem;font-weight:800;letter-spacing:.35em;text-align:center;margin:6px 0}
+#qr{display:grid;place-items:center;margin:14px auto;background:#fff;border-radius:20px;padding:16px;width:fit-content}
+#qr svg{width:210px;height:210px;display:block}
+.status{text-align:center;font-weight:800;font-size:1.1rem;margin:10px 0}
+.status.ok{color:var(--green)} .status.wait{color:var(--accent)}
+.joinrow{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.joinrow input{background:rgba(255,255,255,.08);border:2px solid var(--line);border-radius:99px;padding:14px 20px;color:var(--ink);font:inherit;font-weight:800;font-size:1.2rem;letter-spacing:.3em;text-transform:uppercase;width:190px;text-align:center}
+.btn{background:var(--accent);color:#05202b;border:0;border-radius:99px;padding:14px 28px;font:inherit;font-weight:800;cursor:pointer}
+.btn.ghost{background:rgba(255,255,255,.09);color:var(--ink);border:2px solid var(--line)}
+canvas#game{width:100%;aspect-ratio:16/9;background:#060a18;border:1px solid var(--line);border-radius:20px;display:block;touch-action:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.chip{background:rgba(255,255,255,.07);border:2px solid var(--line);color:var(--ink);border-radius:99px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer}
+.chip.on{border-color:var(--accent);background:rgba(53,208,255,.15)}
+.pad{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:8px}
+.shoulder{display:flex;justify-content:space-between;margin-bottom:6px}
+.sh{background:rgba(255,255,255,.1);border:2px solid var(--line);color:var(--ink);border-radius:18px;padding:16px 34px;font:inherit;font-weight:800;font-size:1.1rem;touch-action:none;user-select:none;-webkit-user-select:none}
+.sh.down,.abxy button.down,.sys.down{background:var(--accent);color:#05202b}
+.stickwrap{display:grid;place-items:center}
+.stickbase{width:min(38vw,240px);height:min(38vw,240px);border-radius:50%;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.14),rgba(255,255,255,.04));border:2px solid var(--line);position:relative;touch-action:none}
+.stick{width:42%;height:42%;border-radius:50%;background:linear-gradient(145deg,#35d0ff,#2456c9);position:absolute;left:29%;top:29%;box-shadow:0 12px 30px rgba(53,208,255,.45);pointer-events:none}
+.abxy{position:relative;width:min(38vw,240px);height:min(38vw,240px);margin:0 auto}
+.abxy button{position:absolute;width:34%;height:34%;border-radius:50%;border:2px solid var(--line);font:inherit;font-weight:800;font-size:1.4rem;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+.abxy .y{top:0;left:33%;background:#f7b731}.abxy .x{top:33%;left:0;background:#35d0ff}
+.abxy .b{top:33%;right:0;background:#ff5a7a}.abxy .a{bottom:0;left:33%;background:#2bd48a}
+.sysrow{display:flex;gap:12px;justify-content:center;margin-top:14px}
+.sys{background:rgba(255,255,255,.09);border:2px solid var(--line);color:var(--ink);border-radius:99px;padding:11px 24px;font:inherit;font-weight:800;touch-action:none;user-select:none;-webkit-user-select:none}
+.note{color:var(--dim);line-height:1.55;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:13px 24px;font-weight:700;box-shadow:0 16px 44px rgba(0,0,0,.5);z-index:20;max-width:92vw;text-align:center}
+</style></head>
+<body>
+<main>
+  <header>
+    <div class="logo">🎮</div>
+    <div><h1>PadControl</h1><p class="sub">Your iPad is the controller</p></div>
+  </header>
+
+  <section id="home" class="card">
+    <div class="roles">
+      <button class="role" id="roleScreen"><span class="big">🖥️</span><b>I'm the screen</b><small>Open this on the TV, Mac or computer that shows the game</small></button>
+      <button class="role" id="rolePad"><span class="big">🎮</span><b>I'm the controller</b><small>Open this on your iPad or iPhone</small></button>
+    </div>
+    <p class="note">How it works: open PadControl on the screen, scan its QR code with the iPad camera, and the iPad connects as a real controller — joystick, buttons, everything live. No cables, no Bluetooth pairing menus.</p>
+  </section>
+
+  <section id="screen" class="card" hidden>
+    <p class="status wait" id="screenStatus">Starting…</p>
+    <div id="pairBox">
+      <div class="code" id="pairCode">····</div>
+      <div id="qr"></div>
+      <p style="text-align:center;color:var(--dim)">Scan with the iPad camera, or open PadControl on the iPad and type the code.</p>
+    </div>
+    <div class="chips" id="gameChips">
+      <button class="chip on" data-game="racer">🚀 Star Racer</button>
+      <button class="chip" data-game="snake">🐍 Snake</button>
+      <button class="chip" data-game="tester">🕹️ Button tester</button>
+    </div>
+    <canvas id="game" width="960" height="540"></canvas>
+    <p class="note" id="gameHelp">Star Racer: steer with the joystick, hold <b>A</b> for boost, <b>B</b> to shoot asteroids. Keyboard arrows + space work too.</p>
+    <button class="btn ghost" id="screenBack">← Back</button>
+  </section>
+
+  <section id="pad" class="card" hidden>
+    <div id="joinBox">
+      <p class="status wait" id="padStatus">Type the code from the screen</p>
+      <div class="joinrow">
+        <input id="joinCode" maxlength="4" placeholder="CODE" autocomplete="off">
+        <button class="btn" id="joinBtn">Connect</button>
+      </div>
+    </div>
+    <div id="padUi" hidden>
+      <p class="status ok" id="padConn">● Connected</p>
+      <div class="shoulder">
+        <button class="sh" data-btn="L">L</button>
+        <button class="sh" data-btn="R">R</button>
+      </div>
+      <div class="pad">
+        <div class="stickwrap"><div class="stickbase" id="stickBase"><div class="stick" id="stick"></div></div></div>
+        <div>
+          <div class="sysrow">
+            <button class="sys" data-btn="SELECT">Select</button>
+            <button class="sys" data-btn="START">Start</button>
+          </div>
+        </div>
+        <div class="abxy">
+          <button class="y" data-btn="Y">Y</button>
+          <button class="x" data-btn="X">X</button>
+          <button class="b" data-btn="B">B</button>
+          <button class="a" data-btn="A">A</button>
+        </div>
+      </div>
+      <p class="note" style="text-align:center">Tip: turn the iPad sideways for the full controller feel. Add PadControl to the home screen (Safari → Share → Add to Home Screen) to make it an app.</p>
+    </div>
+    <button class="btn ghost" id="padBack">← Back</button>
+  </section>
+</main>
+<div class="toast" id="toast" hidden></div>
+<script>
+const $=id=>document.getElementById(id);
+const PREFIX='padcontrol-sai-';
+let toastTimer=null;
+function toast(msg,ms=3800){const t=$('toast');t.textContent=msg;t.hidden=false;
+clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,ms)}
+function show(id){for(const s of['home','screen','pad'])$(s).hidden=s!==id}
+/* ---------- shared input state ---------- */
+const input={x:0,y:0,btn:{}};
+function applyInput(msg){
+if(msg.t==='axis'){input.x=msg.x;input.y=msg.y}
+if(msg.t==='btn'){input.btn[msg.name]=msg.down;
+if(msg.down&&msg.name==='START')startGame()}}
+/* keyboard fallback on the screen */
+const keys={};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;
+if(e.key===' ')input.btn.A=true;if(e.key.toLowerCase()==='x')input.btn.B=true});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;
+if(e.key===' ')input.btn.A=false;if(e.key.toLowerCase()==='x')input.btn.B=false});
+function readInput(){
+let x=input.x,y=input.y;
+if(keys.arrowleft||keys.a)x=-1;if(keys.arrowright||keys.d)x=1;
+if(keys.arrowup||keys.w)y=-1;if(keys.arrowdown||keys.s)y=1;
+return{x,y,btn:input.btn}}
+/* ---------- screen role ---------- */
+let peer=null,conn=null,code='';
+function makeCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+return Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('')}
+$('roleScreen').onclick=()=>{
+show('screen');startGame();
+code=makeCode();$('pairCode').textContent=code;
+const url=location.origin+location.pathname+'#join='+code;
+try{const qr=qrcode(0,'M');qr.addData(url);qr.make();$('qr').innerHTML=qr.createSvgTag({cellSize:6,margin:0})}
+catch{$('qr').textContent=url}
+$('screenStatus').textContent='Waiting for your iPad…';
+$('screenStatus').className='status wait';
+if(peer)peer.destroy();
+peer=new Peer(PREFIX+code);
+peer.on('open',()=>{});
+peer.on('connection',c=>{
+conn=c;
+c.on('open',()=>{
+$('screenStatus').textContent='● iPad connected — you are the controller!';
+$('screenStatus').className='status ok';
+$('pairBox').hidden=true;toast('Controller connected 🎮')});
+c.on('data',applyInput);
+c.on('close',()=>{
+$('screenStatus').textContent='Controller disconnected — waiting again…';
+$('screenStatus').className='status wait';$('pairBox').hidden=false})});
+peer.on('error',e=>{
+$('screenStatus').textContent='Connection hiccup ('+e.type+'). Refresh to try again.';
+$('screenStatus').className='status wait'})};
+$('screenBack').onclick=()=>{if(peer)peer.destroy();peer=null;show('home')};
+/* ---------- pad role ---------- */
+$('rolePad').onclick=()=>show('pad');
+$('padBack').onclick=()=>{if(peer)peer.destroy();peer=null;show('home')};
+function join(c){
+c=(c||'').trim().toUpperCase();if(c.length!==4){toast('Type the 4-letter code from the screen');return}
+$('padStatus').textContent='Connecting to '+c+'…';
+if(peer)peer.destroy();
+peer=new Peer();
+peer.on('open',()=>{
+conn=peer.connect(PREFIX+c,{reliable:true});
+conn.on('open',()=>{
+$('joinBox').hidden=true;$('padUi').hidden=false;
+$('padConn').textContent='● Connected to screen '+c;
+if(navigator.vibrate)navigator.vibrate(60);
+toast('Connected! You are the controller 🎮')});
+conn.on('close',()=>{
+$('padUi').hidden=true;$('joinBox').hidden=false;
+$('padStatus').textContent='Disconnected. Type the code to reconnect.'})});
+peer.on('error',e=>{
+$('padStatus').textContent=e.type==='peer-unavailable'
+?'That code was not found. Check the screen and try again.'
+:'Connection hiccup ('+e.type+'). Try again.'})}
+$('joinBtn').onclick=()=>join($('joinCode').value);
+$('joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')join($('joinCode').value)});
+function send(msg){if(conn&&conn.open)conn.send(msg)}
+document.querySelectorAll('[data-btn]').forEach(el=>{
+const name=el.dataset.btn;
+const down=e=>{e.preventDefault();el.classList.add('down');send({t:'btn',name,down:true});
+if(navigator.vibrate)navigator.vibrate(12)};
+const up=e=>{e.preventDefault();el.classList.remove('down');send({t:'btn',name,down:false})};
+el.addEventListener('pointerdown',down);
+el.addEventListener('pointerup',up);
+el.addEventListener('pointercancel',up);
+el.addEventListener('pointerleave',up);
+el.addEventListener('contextmenu',e=>e.preventDefault())});
+/* joystick */
+const base=$('stickBase'),stick=$('stick');
+let stickId=null,lastSent=0;
+function stickMove(e){
+const r=base.getBoundingClientRect();
+let dx=(e.clientX-(r.left+r.width/2))/(r.width/2);
+let dy=(e.clientY-(r.top+r.height/2))/(r.height/2);
+const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
+if(Math.hypot(dx,dy)<0.12){dx=0;dy=0}
+stick.style.left=(29+dx*29)+'%';stick.style.top=(29+dy*29)+'%';
+const now=Date.now();
+if(now-lastSent>30){lastSent=now;send({t:'axis',x:+dx.toFixed(2),y:+dy.toFixed(2)})}}
+base.addEventListener('pointerdown',e=>{stickId=e.pointerId;base.setPointerCapture(e.pointerId);stickMove(e)});
+base.addEventListener('pointermove',e=>{if(e.pointerId===stickId)stickMove(e)});
+const stickEnd=e=>{if(e.pointerId!==stickId)return;stickId=null;
+stick.style.left='29%';stick.style.top='29%';send({t:'axis',x:0,y:0})};
+base.addEventListener('pointerup',stickEnd);
+base.addEventListener('pointercancel',stickEnd);
+/* ---------- games ---------- */
+let game='racer';
+$('gameChips').addEventListener('click',e=>{
+const b=e.target.closest('[data-game]');if(!b)return;
+document.querySelectorAll('#gameChips .chip').forEach(c=>c.classList.toggle('on',c===b));
+game=b.dataset.game;startGame();
+$('gameHelp').innerHTML={
+racer:'Star Racer: steer with the joystick, hold <b>A</b> for boost, <b>B</b> to shoot asteroids. Keyboard arrows + space work too.',
+snake:'Snake: steer with the joystick. Eat apples, do not bite yourself! <b>START</b> restarts.',
+tester:'Button tester: press everything on the iPad and watch it light up here.'}[game]});
+const cv=$('game'),ctx=cv.getContext('2d');
+let ship,rocks,shots,stars,score,alive,snake,dir,food,snakeTick,frame=0;
+function startGame(){
+ship={x:480,y:430,vx:0,vy:0};rocks=[];shots=[];score=0;alive=true;
+stars=Array.from({length:90},()=>({x:Math.random()*960,y:Math.random()*540,s:Math.random()*2+0.5}));
+snake=[{x:12,y:8},{x:11,y:8},{x:10,y:8}];dir={x:1,y:0};food={x:18,y:8};snakeTick=0}
+startGame();
+function drawRacer(inp){
+ctx.fillStyle='#060a18';ctx.fillRect(0,0,960,540);
+const boost=inp.btn.A?3.2:1;
+ctx.fillStyle='#cfe8ff';
+for(const s of stars){s.y+=s.s*boost*2;if(s.y>540){s.y=0;s.x=Math.random()*960}
+ctx.globalAlpha=.4+s.s*.3;ctx.fillRect(s.x,s.y,2,2+s.s*3)}
+ctx.globalAlpha=1;
+if(alive){
+ship.vx+=inp.x*0.9;ship.vy+=inp.y*0.9;
+ship.vx*=0.86;ship.vy*=0.86;
+ship.x=Math.max(30,Math.min(930,ship.x+ship.vx*3));
+ship.y=Math.max(40,Math.min(510,ship.y+ship.vy*3));
+if(frame%Math.max(14,42-Math.floor(score/5))===0)
+rocks.push({x:Math.random()*920+20,y:-40,r:16+Math.random()*26,v:2+Math.random()*2.4+score*0.02,rot:Math.random()*6});
+if(inp.btn.B&&frame%9===0)shots.push({x:ship.x,y:ship.y-34});
+score+=boost*0.06}
+shots=shots.filter(s=>s.y>-20);
+for(const s of shots){s.y-=11;ctx.fillStyle='#ffe066';ctx.fillRect(s.x-3,s.y-14,6,16)}
+rocks=rocks.filter(r=>r.y<600);
+for(const r of rocks){
+r.y+=r.v*boost;r.rot+=0.01;
+for(const s of shots)if(Math.hypot(s.x-r.x,s.y-r.y)<r.r+6){r.dead=true;s.y=-99;score+=10}
+if(alive&&Math.hypot(ship.x-r.x,ship.y-r.y)<r.r+22){alive=false}
+if(r.dead)continue;
+ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.rot);
+ctx.fillStyle='#8d99b8';ctx.beginPath();
+for(let i=0;i<7;i++){const a=i/7*Math.PI*2,rr=r.r*(0.75+((i*37)%10)/28);
+ctx[i?'lineTo':'moveTo'](Math.cos(a)*rr,Math.sin(a)*rr)}
+ctx.closePath();ctx.fill();ctx.restore()}
+rocks=rocks.filter(r=>!r.dead);
+ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(ship.vx*0.04);
+ctx.fillStyle='#35d0ff';ctx.beginPath();
+ctx.moveTo(0,-34);ctx.lineTo(24,26);ctx.lineTo(0,14);ctx.lineTo(-24,26);ctx.closePath();ctx.fill();
+ctx.fillStyle=inp.btn.A?'#ffe066':'#ff8a3d';ctx.beginPath();
+ctx.moveTo(-9,26);ctx.lineTo(0,26+(inp.btn.A?34:18)+Math.random()*8);ctx.lineTo(9,26);ctx.closePath();ctx.fill();
+ctx.restore();
+ctx.fillStyle='#fff';ctx.font='800 30px Figtree,sans-serif';
+ctx.fillText('Score '+Math.floor(score),24,42);
+if(!alive){ctx.textAlign='center';ctx.font='800 54px Figtree,sans-serif';
+ctx.fillText('💥 Ship down!',480,250);ctx.font='700 28px Figtree,sans-serif';
+ctx.fillText('Press START on the iPad to fly again',480,300);ctx.textAlign='left'}}
+function drawSnake(inp){
+ctx.fillStyle='#060a18';ctx.fillRect(0,0,960,540);
+const cell=40;
+if(Math.abs(inp.x)>Math.abs(inp.y)&&Math.abs(inp.x)>0.4)dir={x:Math.sign(inp.x),y:0};
+else if(Math.abs(inp.y)>0.4)dir={x:0,y:Math.sign(inp.y)};
+if(alive&&++snakeTick%9===0){
+const head={x:(snake[0].x+dir.x+24)%24,y:(snake[0].y+dir.y+13)%13};
+if(snake.some(s=>s.x===head.x&&s.y===head.y))alive=false;
+snake.unshift(head);
+if(head.x===food.x&&head.y===food.y){score+=10;
+food={x:Math.floor(Math.random()*24),y:Math.floor(Math.random()*13)}}
+else snake.pop()}
+ctx.font='30px serif';ctx.fillText('🍎',food.x*cell+5,food.y*cell+32);
+snake.forEach((s,i)=>{ctx.fillStyle=i?'#2bd48a':'#35d0ff';
+ctx.beginPath();ctx.roundRect(s.x*cell+3,s.y*cell+3,cell-6,cell-6,10);ctx.fill()});
+ctx.fillStyle='#fff';ctx.font='800 30px Figtree,sans-serif';
+ctx.fillText('Score '+score,24,42);
+if(!alive){ctx.textAlign='center';ctx.font='800 54px Figtree,sans-serif';
+ctx.fillText('🐍 Ouch!',480,250);ctx.font='700 28px Figtree,sans-serif';
+ctx.fillText('Press START on the iPad to play again',480,300);ctx.textAlign='left'}}
+function drawTester(inp){
+ctx.fillStyle='#060a18';ctx.fillRect(0,0,960,540);
+ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=3;
+ctx.beginPath();ctx.arc(240,270,110,0,7);ctx.stroke();
+ctx.fillStyle='#35d0ff';ctx.beginPath();
+ctx.arc(240+inp.x*70,270+inp.y*70,42,0,7);ctx.fill();
+ctx.fillStyle='#fff';ctx.font='800 26px Figtree,sans-serif';ctx.textAlign='center';
+ctx.fillText('Joystick',240,430);
+const btns=[['Y',720,140,'#f7b731'],['X',610,250,'#35d0ff'],['B',830,250,'#ff5a7a'],['A',720,360,'#2bd48a'],
+['L',140,80,'#93a5c9'],['R',820,80,'#93a5c9'],['SELECT',420,470,'#93a5c9'],['START',560,470,'#93a5c9']];
+for(const[name,x,y,col] of btns){
+ctx.fillStyle=inp.btn[name]?col:'rgba(255,255,255,.1)';
+ctx.beginPath();ctx.arc(x,y,name.length>1?40:52,0,7);ctx.fill();
+ctx.fillStyle=inp.btn[name]?'#05202b':'#fff';ctx.font='800 24px Figtree,sans-serif';
+ctx.fillText(name,x,y+8)}
+ctx.textAlign='left'}
+function loop(){
+frame++;
+if(!$('screen').hidden){
+const inp=readInput();
+if(game==='racer')drawRacer(inp);
+else if(game==='snake')drawSnake(inp);
+else drawTester(inp)}
+requestAnimationFrame(loop)}
+loop();
+/* ---------- deep link from QR ---------- */
+if(location.hash.startsWith('#join=')){
+show('pad');join(location.hash.slice(6))}
+</script>
+</body></html>
